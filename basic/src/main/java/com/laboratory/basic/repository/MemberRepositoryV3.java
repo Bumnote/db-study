@@ -24,7 +24,7 @@ import lombok.extern.slf4j.Slf4j;
  * */
 @Slf4j
 @RequiredArgsConstructor
-public class MemberRepositoryV3 {
+public class MemberRepositoryV3  {
 
 	private final DataSource dataSource;
 
