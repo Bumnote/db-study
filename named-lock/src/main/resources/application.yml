@@ -1,0 +1,13 @@
+spring:
+  application:
+    name: named-lock
+  datasource:
+    url: jdbc:mysql://127.0.0.1:3307/named_lock
+    username: lab_user
+    password: named_lock_lab
+    # 실습용 연결은 close() 시 물리 세션도 종료한다.
+    type: org.springframework.jdbc.datasource.SimpleDriverDataSource
+
+server:
+  address: 127.0.0.1
+  port: 8080

@@ -1,0 +1,22 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: named-lock-mysql
+    ports:
+      - "127.0.0.1:3307:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: "0000"
+      MYSQL_ROOT_HOST: localhost
+      MYSQL_DATABASE: named_lock
+      MYSQL_USER: lab_user
+      MYSQL_PASSWORD: "named_lock_lab"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./mysql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h127.0.0.1", "--silent"]
+      interval: 3s
+      retries: 20
+
+volumes:
+  mysql-data:
