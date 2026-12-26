@@ -2,7 +2,7 @@ spring:
   application:
     name: batch-insert
   datasource:
-    url: jdbc:mysql://127.0.0.1:3309/batch_insert?rewriteBatchedStatements=true
+    url: jdbc:mysql://127.0.0.1:3309/batch_insert?rewriteBatchedStatements=true&profileSQL=true
     username: batch-insert-user
     password: "batch-insert-password"
 
