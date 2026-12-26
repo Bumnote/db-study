@@ -1,10 +1,10 @@
-package com.laboratory.namedlock;
+package com.laboratory.jdbctemplate;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 
 @SpringBootTest
-class NamedLockApplicationTests {
+class JdbcTemplateApplicationTests {
 
 	@Test
 	void contextLoads() {
