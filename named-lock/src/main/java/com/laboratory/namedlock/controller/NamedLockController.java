@@ -9,6 +9,7 @@ import jakarta.annotation.PreDestroy;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -49,6 +50,28 @@ public class NamedLockController {
 			if (connection != owner) {
 				connection.close();
 			}
+		}
+	}
+
+	@DeleteMapping("/api/locks/coupon")
+	public synchronized ResponseEntity<String> release() throws SQLException {
+		if (owner == null) {
+			return ResponseEntity.status(HttpStatus.CONFLICT).body("NOT_OWNED");
+		}
+
+		// GET_LOCK에 성공한 MySQL 연결에서만 해제할 수 있다.
+		try (var statement = owner.prepareStatement("SELECT RELEASE_LOCK(?)")) {
+			statement.setString(1, LOCK_NAME);
+			try (var result = statement.executeQuery()) {
+				result.next();
+				Integer released = result.getObject(1, Integer.class);
+				if (!Integer.valueOf(1).equals(released)) {
+					return ResponseEntity.status(HttpStatus.CONFLICT).body("NOT_OWNED");
+				}
+				return ResponseEntity.ok("RELEASED");
+			}
+		} finally {
+			closeOwner();
 		}
 	}
 
