@@ -2,8 +2,12 @@ package com.laboratory.jdbctemplate;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.context.annotation.Import;
 
-@SpringBootApplication
+import com.laboratory.jdbctemplate.config.JdbcTemplateV1Config;
+
+@Import(JdbcTemplateV1Config.class)
+@SpringBootApplication(scanBasePackages = "com.laboratory.jdbctemplate")
 public class JdbcTemplateApplication {
 
 	public static void main(String[] args) {
