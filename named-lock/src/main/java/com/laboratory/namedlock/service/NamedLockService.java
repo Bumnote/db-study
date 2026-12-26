@@ -25,15 +25,18 @@ public class NamedLockService {
 		return new LockStatus(LOCK_NAME, ownerId != null, ownerId);
 	}
 
-	public synchronized boolean acquire() {
-		var acquired = repository.tryAcquire(LOCK_NAME);
+	public boolean acquire(int timeoutSeconds) {
+		// MySQL에서 대기하는 동안 다른 요청이 release()를 실행할 수 있어야 한다.
+		var acquired = repository.tryAcquire(LOCK_NAME, timeoutSeconds);
 		if (acquired.isEmpty()) {
 			return false;
 		}
 
-		// DB에서 이전 연결이 끊겨 다시 획득한 경우, 남은 세션도 정리한다.
-		closeOwner();
-		owner = acquired.get();
+		synchronized (this) {
+			// DB에서 이전 연결이 끊겨 다시 획득한 경우, 남은 세션도 정리한다.
+			closeOwner();
+			owner = acquired.get();
+		}
 		return true;
 	}
 

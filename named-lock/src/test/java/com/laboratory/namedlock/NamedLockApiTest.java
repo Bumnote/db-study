@@ -1,6 +1,7 @@
 package com.laboratory.namedlock;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -8,6 +9,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 import javax.sql.DataSource;
 
@@ -37,6 +41,48 @@ class NamedLockApiTest {
 	@AfterEach
 	void cleanup() throws Exception {
 		mockMvc.perform(delete(URL));
+	}
+
+	@Test
+	void pendingRequestAcquiresAfterRelease() throws Exception {
+		mockMvc.perform(post(URL)).andExpect(status().isOk());
+		Long first = ownerId();
+
+		try (var executor = Executors.newSingleThreadExecutor()) {
+			var waiting = executor.submit(() -> mockMvc.perform(post(URL).param("timeout", "10")));
+			// 대기 요청이 MySQL에 도착한 뒤에만 첫 연결의 락을 해제한다.
+			await().atMost(4, TimeUnit.SECONDS).untilAsserted(() ->
+				assertThat(jdbc.queryForObject("""
+					SELECT COUNT(*) FROM information_schema.PROCESSLIST
+					WHERE STATE = 'User lock' AND INFO LIKE '%coupon:7:member:42%'
+					""", Integer.class)).isEqualTo(1));
+
+			assertLockedBy(first);
+			mockMvc.perform(delete(URL)).andExpect(content().string("RELEASED"));
+			waiting.get(4, TimeUnit.SECONDS)
+				.andExpect(status().isOk())
+				.andExpect(content().string("ACQUIRED"));
+			assertThat(ownerId()).isNotNull().isNotEqualTo(first);
+		}
+	}
+
+	@Test
+	void timeoutLeavesOriginalOwnerInPlace() throws Exception {
+		mockMvc.perform(post(URL)).andExpect(status().isOk());
+		Long first = ownerId();
+
+		mockMvc.perform(post(URL).param("timeout", "1"))
+			.andExpect(status().isConflict())
+			.andExpect(content().string("TIMEOUT"));
+		assertLockedBy(first);
+	}
+
+	@Test
+	void invalidTimeoutDoesNotAcquire() throws Exception {
+		for (String timeout : new String[] {"-1", "61", "abc"}) {
+			mockMvc.perform(post(URL).param("timeout", timeout)).andExpect(status().isBadRequest());
+		}
+		assertFree();
 	}
 
 	@Test

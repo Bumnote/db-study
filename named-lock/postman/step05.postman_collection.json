@@ -1,0 +1,123 @@
+{
+  "info": {
+    "name": "Step 05 · MySQL Named Lock 대기와 타임아웃",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "각 요청을 별도 탭에서 전송하세요. 순차 실행하는 Runner로는 대기 중에 DELETE를 보낼 수 없습니다. A 획득 → B 대기 → MySQL에서 mysql/observe-lock.sql 조회 → C 해제 → B 성공 확인 → C 재호출로 마무리합니다. 시간 초과는 A 획득 후 D를 호출하고 5초간 해제하지 마세요. 마지막에 C로 해제하세요. 8080에서 새 버전을 실행한 경우 baseUrl 포트를 변경하세요."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8081"
+    }
+  ],
+  "item": [
+    {
+      "name": "A · 먼저 획득 / 즉시 거절 확인",
+      "request": {
+        "method": "POST",
+        "url": {
+          "raw": "{{baseUrl}}/api/locks/coupon?timeout=0",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "locks",
+            "coupon"
+          ],
+          "query": [
+            {
+              "key": "timeout",
+              "value": "0"
+            }
+          ]
+        },
+        "description": "처음에는 200 ACQUIRED, 같은 락이 이미 있으면 409 BUSY입니다."
+      }
+    },
+    {
+      "name": "B · 최대 30초 대기",
+      "request": {
+        "method": "POST",
+        "url": {
+          "raw": "{{baseUrl}}/api/locks/coupon?timeout=30",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "locks",
+            "coupon"
+          ],
+          "query": [
+            {
+              "key": "timeout",
+              "value": "30"
+            }
+          ]
+        },
+        "description": "A 성공 후 실행하고 응답을 기다리는 동안 SQL을 조회하세요. C를 별도 탭에서 보내면 B가 획득합니다."
+      }
+    },
+    {
+      "name": "C · 현재 소유 세션 해제",
+      "request": {
+        "method": "DELETE",
+        "url": {
+          "raw": "{{baseUrl}}/api/locks/coupon",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "locks",
+            "coupon"
+          ]
+        },
+        "description": "이 앱이 보관한 현재 연결로만 해제합니다. B가 획득했다면 다시 한번 보내 정리하세요."
+      }
+    },
+    {
+      "name": "D · 5초 타임아웃 확인",
+      "request": {
+        "method": "POST",
+        "url": {
+          "raw": "{{baseUrl}}/api/locks/coupon?timeout=5",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "locks",
+            "coupon"
+          ],
+          "query": [
+            {
+              "key": "timeout",
+              "value": "5"
+            }
+          ]
+        },
+        "description": "A가 보유한 상태에서 5초간 그대로 두면 409 TIMEOUT입니다. A는 계속 보유합니다."
+      }
+    },
+    {
+      "name": "E · 현재 소유자 조회",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/locks/coupon",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "locks",
+            "coupon"
+          ]
+        },
+        "description": "보유자 ID를 확인합니다. 대기자까지 보려면 mysql/observe-lock.sql을 실행하세요."
+      }
+    }
+  ]
+}

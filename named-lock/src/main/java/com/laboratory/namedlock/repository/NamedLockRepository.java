@@ -26,12 +26,12 @@ public class NamedLockRepository {
 		}
 	}
 
-	public Optional<LockSession> tryAcquire(String name) {
+	public Optional<LockSession> tryAcquire(String name, int timeoutSeconds) {
 		// 같은 세션의 재진입을 피하려고 매번 새 연결로 시도한다.
 		Connection conn = null;
 		try {
 			conn = dataSource.getConnection();
-			Integer result = query(conn, "SELECT GET_LOCK(?, 0)", Integer.class, name);
+			Integer result = query(conn, "SELECT GET_LOCK(?, ?)", Integer.class, name, timeoutSeconds);
 			if (result == null) {
 				throw new SQLException("GET_LOCK returned NULL");
 			}
@@ -55,9 +55,11 @@ public class NamedLockRepository {
 		}
 	}
 
-	private <T> T query(Connection conn, String sql, Class<T> type, String name) throws SQLException {
+	private <T> T query(Connection conn, String sql, Class<T> type, Object... params) throws SQLException {
 		try (var statement = conn.prepareStatement(sql)) {
-			statement.setString(1, name);
+			for (int i = 0; i < params.length; i++) {
+				statement.setObject(i + 1, params[i]);
+			}
 			try (var result = statement.executeQuery()) {
 				result.next();
 				return result.getObject(1, type);

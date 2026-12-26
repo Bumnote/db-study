@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.laboratory.namedlock.service.NamedLockService;
@@ -26,11 +27,14 @@ public class NamedLockController {
 	}
 
 	@PostMapping
-	public ResponseEntity<String> acquire() {
-		if (service.acquire()) {
+	public ResponseEntity<String> acquire(@RequestParam(defaultValue = "0") int timeout) {
+		if (timeout < 0 || timeout > 60) {
+			return ResponseEntity.badRequest().body("timeout must be between 0 and 60 seconds");
+		}
+		if (service.acquire(timeout)) {
 			return ResponseEntity.ok("ACQUIRED");
 		}
-		return ResponseEntity.status(HttpStatus.CONFLICT).body("BUSY");
+		return ResponseEntity.status(HttpStatus.CONFLICT).body(timeout == 0 ? "BUSY" : "TIMEOUT");
 	}
 
 	@DeleteMapping

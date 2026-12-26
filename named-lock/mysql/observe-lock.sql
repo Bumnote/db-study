@@ -1,4 +1,4 @@
--- Step 04. 현재 쿠폰 락의 소유 연결과 대기 연결을 조회한다.
+-- Step 05. 응답을 기다리는 동안 이 SELECT를 반복 실행한다.
 SELECT m.OBJECT_NAME AS lock_name,
        m.LOCK_STATUS AS lock_status,
        t.PROCESSLIST_ID AS connection_id,
