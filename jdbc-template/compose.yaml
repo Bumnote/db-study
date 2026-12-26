@@ -1,0 +1,22 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: jdbc-template-mysql
+    ports:
+      - "127.0.0.1:3308:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: "0000"
+      MYSQL_ROOT_HOST: localhost
+      MYSQL_DATABASE: jdbc_template
+      MYSQL_USER: jdbc-user
+      MYSQL_PASSWORD: "jdbc-password"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./mysql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: [ "CMD", "mysqladmin", "ping", "-h127.0.0.1", "--silent" ]
+      interval: 3s
+      retries: 20
+
+volumes:
+  mysql-data:
