@@ -1,0 +1,15 @@
+spring:
+  datasource:
+    url: ${TEST_DB_URL:jdbc:mysql://127.0.0.1:3308/jdbc_template}
+    username: ${TEST_DB_USERNAME:jdbc-user}
+    password: "${TEST_DB_PASSWORD:0000}"
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+logging.level.org:
+  springframework:
+    jdbc.datasource.DataSourceTransactionManager: DEBUG
+    orm.jpa.JpaTransactionManager: DEBUG
+  hibernate:
+    resource.transaction: DEBUG
+    SQL: DEBUG
+

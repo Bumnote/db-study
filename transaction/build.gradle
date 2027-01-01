@@ -20,6 +20,9 @@ repositories {
 
 dependencies {
 
+    // JDBC
+    implementation 'org.springframework.boot:spring-boot-starter-data-jdbc'
+
     // Lombok
     compileOnly 'org.projectlombok:lombok'
     testCompileOnly 'org.projectlombok:lombok'
